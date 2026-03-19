@@ -79,8 +79,8 @@
     </div>
 
     <!-- Mensagens de Erro -->
-    <div id="error-banner" class="hidden fixed top-0 left-0 w-full z-[100] p-4 bg-rose-500 text-white text-xs font-bold flex items-center justify-center gap-3 shadow-2xl">
-        <i data-lucide="alert-circle" class="w-4 h-4"></i>
+    <div id="error-banner" class="hidden fixed top-0 left-0 w-full z-[100] p-4 bg-rose-100 border-b border-rose-200 text-rose-800 text-sm flex items-center justify-center gap-2 shadow-md">
+        <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i>
         <span id="error-message">Erro na ligação ao banco de dados.</span>
     </div>
 
@@ -170,9 +170,11 @@
         </div>
     </section>
 
-    <!-- Checklist Grid -->
+    <!-- Checklist Grid (Ajustado para Mobile) -->
     <main class="max-w-6xl mx-auto px-3 md:px-4 space-y-16 md:space-y-20">
-        <div id="categories-grid" class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-8"></div>
+        <div id="categories-grid" class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-8">
+            <!-- Categorias renderizadas aqui -->
+        </div>
 
         <!-- Dicas -->
         <section class="bg-white p-6 md:p-14 border border-slate-100 shadow-2xl rounded-[2.5rem] md:rounded-[5rem] fade-in">
@@ -198,6 +200,7 @@
         <p class="text-[10px] text-slate-300 font-black uppercase tracking-[0.5em]">22 de Abril de 2026</p>
     </footer>
 
+    <!-- Firebase e Logica -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -279,7 +282,7 @@
             grid.innerHTML = '';
             categories.sort((a,b) => (a.order || 0) - (b.order || 0)).forEach(cat => {
                 const card = document.createElement('div');
-                card.className = "card-main rounded-[1.5rem] md:rounded-[3rem] shadow-sm border border-slate-100 overflow-hidden p-4 md:p-10 fade-in transition-all hover:shadow-xl hover:scale-[1.01]";
+                card.className = "card-main rounded-[1.5rem] md:rounded-[3rem] shadow-sm border border-slate-100 overflow-hidden p-3 md:p-10 fade-in transition-all hover:shadow-xl hover:scale-[1.01]";
                 
                 let itemsHtml = (cat.items || []).map(item => {
                     const hasNotes = item.notes && item.notes.trim() !== "";
@@ -294,12 +297,14 @@
                     </div>`;
                 }).join('');
 
+                // Alteração: Recipiente do ícone agora é w-14 h-14 aspect-square rounded-2xl no mobile
+                // md: permanece md:flex-row e md:w-16 h-16
                 card.innerHTML = `
-                    <div class="flex flex-col md:flex-row items-center md:items-center gap-2 md:gap-5 mb-4 md:mb-10">
-                        <div class="w-10 h-10 md:w-16 h-16 rounded-xl md:rounded-3xl ${cat.color} text-white flex items-center justify-center shadow-lg">
-                            <i data-lucide="${iconMap[cat.iconName] || 'plane'}" class="w-5 h-5 md:w-8 h-8"></i>
+                    <div class="flex flex-col md:flex-row items-center md:items-center gap-3 md:gap-5 mb-5 md:mb-10">
+                        <div class="w-14 h-14 md:w-16 h-16 aspect-square rounded-2xl md:rounded-3xl ${cat.color} text-white flex items-center justify-center shadow-lg shrink-0">
+                            <i data-lucide="${iconMap[cat.iconName] || 'plane'}" class="w-7 h-7 md:w-8 h-8"></i>
                         </div>
-                        <h3 class="font-black text-[12px] md:text-2xl text-slate-800 tracking-tight text-center md:text-left">${cat.title}</h3>
+                        <h3 class="font-black text-[11px] md:text-2xl text-slate-800 tracking-tight text-center md:text-left uppercase">${cat.title}</h3>
                     </div>
                     <div class="space-y-0.5 md:space-y-1">${itemsHtml}</div>`;
                 grid.appendChild(card);
@@ -316,7 +321,6 @@
             }); lucide.createIcons();
         }
 
-        // Funções do Modal
         window.showDetails = (catId, itemId) => {
             const cat = categories.find(c => c.id === catId);
             const item = cat.items.find(i => i.id === itemId);
@@ -366,21 +370,10 @@
             const title = document.getElementById('new-item-input').value;
             const notes = document.getElementById('new-item-obs').value;
             const catId = document.getElementById('cat-select').value;
-            
             if (!title.trim() || !catId || !currentUser) return;
-            
             const cat = categories.find(c => c.id === catId);
-            const newItem = { 
-                id: Date.now().toString(), 
-                label: title, 
-                completed: false,
-                notes: notes.trim()
-            };
-            
-            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'categories', catId), { 
-                items: [...cat.items, newItem] 
-            });
-            
+            const newItem = { id: Date.now().toString(), label: title, completed: false, notes: notes.trim() };
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'categories', catId), { items: [...cat.items, newItem] });
             document.getElementById('new-item-input').value = '';
             document.getElementById('new-item-obs').value = '';
         });
@@ -403,9 +396,7 @@
             }
         }
         setInterval(updateCountdown, 1000); updateCountdown();
-        
-        init();
-        lucide.createIcons();
+        init(); lucide.createIcons();
     </script>
 </body>
 </html>
