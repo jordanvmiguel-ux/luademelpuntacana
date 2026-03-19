@@ -3,39 +3,409 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lista de Presentes - Areli & Jordan</title>
-    
-    <!-- React & Babel -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    
-    <!-- Tailwind CSS -->
+    <title>Lua de Mel 💍 Jordan & Areli</title>
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
     <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Pinyon+Script&family=Playfair+Display:wght@400;600;700;900&display=swap" rel="stylesheet">
-
-    <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        .font-serif { font-family: 'Playfair Display', serif; }
-        .font-script { font-family: 'Pinyon Script', cursive; }
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            margin: 0; 
+            overflow-x: hidden; 
+            background-color: #FAF9F6; /* Fundo Off-White minimalista */
+        }
+        
+        .header-content {
+            position: relative;
+            z-index: 10;
+        }
+
+        .card-main { 
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(10px); 
+            border: 1px solid rgba(255, 255, 255, 0.8); 
+        }
+        
+        .progress-gradient { background: linear-gradient(90deg, #60a5fa 0%, #f472b6 100%); }
+        
+        .fade-in { animation: fadeIn 0.8s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .scale-in { animation: scaleIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes scaleIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.08); border-radius: 10px; }
+        
+        .loader { border: 2px solid #f3f3f3; border-top: 2px solid #3498db; border-radius: 50%; width: 14px; height: 14px; animation: spin 1s linear infinite; display: inline-block; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
 </head>
-<body class="bg-[#f4f5f0] text-[#2f3b1c]">
-    <div id="root"></div>
+<body class="min-h-screen pb-20">
 
-    <script type="text/babel">
-        // TODO: Código React completo conforme enviado pelo usuário
-        // O conteúdo foi mantido conforme fornecido.
-        ...
+    <!-- Modal de Detalhes -->
+    <div id="details-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl scale-in border border-slate-100">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-500">
+                    <i data-lucide="info" class="w-5 h-5"></i>
+                </div>
+                <h4 class="text-xl font-black text-slate-800 tracking-tight">Detalhes</h4>
+            </div>
+            <p id="modal-task-title" class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2"></p>
+            <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100">
+                <p id="modal-notes" class="text-slate-600 text-sm leading-relaxed italic"></p>
+            </div>
+            <button onclick="window.closeDetails()" class="mt-8 w-full bg-slate-900 hover:bg-black text-white p-4 rounded-2xl font-bold uppercase tracking-widest text-[10px] transition-colors shadow-lg shadow-slate-200">
+                Fechar Janela
+            </button>
+        </div>
+    </div>
+
+    <!-- Status da Sincronização Cloud -->
+    <div id="status-indicator" class="fixed bottom-4 left-4 z-50 flex items-center gap-2 bg-white/90 backdrop-blur-md px-3 md:px-4 py-2 rounded-full border border-slate-100 shadow-lg text-[8px] md:text-[10px] font-black uppercase tracking-[0.1em] md:tracking-[0.15em]">
+        <div id="status-dot" class="w-2 md:w-2.5 h-2 md:h-2.5 bg-rose-500 rounded-full"></div>
+        <span id="status-text" class="text-slate-500">A conectar...</span>
+    </div>
+
+    <!-- Botão Administrativo -->
+    <div class="fixed top-4 md:top-6 right-4 md:right-6 z-50">
+        <button id="admin-toggle" class="p-3 md:p-4 rounded-xl md:rounded-2xl shadow-xl transition-all bg-white text-slate-400 hover:text-rose-500 border border-slate-100">
+            <i data-lucide="lock" class="w-4 h-4 md:w-5 h-5"></i>
+        </button>
+    </div>
+
+    <!-- Mensagens de Erro -->
+    <div id="error-banner" class="hidden fixed top-0 left-0 w-full z-[100] p-4 bg-rose-500 text-white text-xs font-bold flex items-center justify-center gap-3 shadow-2xl">
+        <i data-lucide="alert-circle" class="w-4 h-4"></i>
+        <span id="error-message">Erro na ligação ao banco de dados.</span>
+    </div>
+
+    <!-- Cabeçalho Principal -->
+    <header class="relative pt-16 md:pt-20 pb-10 px-4 md:px-6 text-center max-w-4xl mx-auto fade-in">
+        <div class="flex justify-center mb-6 md:mb-8">
+            <div class="bg-white p-4 md:p-6 rounded-[2rem] md:rounded-[3rem] shadow-2xl border border-slate-100">
+                <i data-lucide="heart" class="w-10 h-10 md:w-14 h-14 text-rose-500 fill-rose-500 animate-pulse"></i>
+            </div>
+        </div>
+        <h1 class="text-3xl md:text-6xl font-black tracking-tighter mb-4 text-slate-900 uppercase">
+            Lua de Mel <span class="text-rose-500">💍🌴</span>
+        </h1>
+        <p class="text-lg md:text-xl text-slate-500 font-medium italic tracking-tight">Jordan & Areli — Punta Cana</p>
+        
+        <div class="flex items-center justify-center gap-3 mt-4 text-slate-400 text-[10px] md:text-xs font-bold uppercase tracking-widest">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+            <span>Consultoria: Jonathas</span>
+        </div>
+
+        <!-- Regressiva -->
+        <div id="countdown" class="mt-10 grid grid-cols-4 gap-2 md:gap-6 max-w-xl mx-auto text-center">
+            <div class="bg-white border border-slate-100 p-2 md:p-5 rounded-2xl md:rounded-3xl shadow-sm">
+                <div id="days" class="text-xl md:text-4xl font-black text-slate-800 tracking-tighter">00</div>
+                <div class="text-[8px] md:text-[10px] uppercase tracking-widest text-slate-400 font-black mt-1">dias</div>
+            </div>
+            <div class="bg-white border border-slate-100 p-2 md:p-5 rounded-2xl md:rounded-3xl shadow-sm">
+                <div id="hours" class="text-xl md:text-4xl font-black text-slate-800 tracking-tighter">00</div>
+                <div class="text-[8px] md:text-[10px] uppercase tracking-widest text-slate-400 font-black mt-1">horas</div>
+            </div>
+            <div class="bg-white border border-slate-100 p-2 md:p-5 rounded-2xl md:rounded-3xl shadow-sm">
+                <div id="mins" class="text-xl md:text-4xl font-black text-slate-800 tracking-tighter">00</div>
+                <div class="text-[8px] md:text-[10px] uppercase tracking-widest text-slate-400 font-black mt-1">min</div>
+            </div>
+            <div class="bg-white border border-slate-100 p-2 md:p-5 rounded-2xl md:rounded-3xl shadow-sm">
+                <div id="secs" class="text-xl md:text-4xl font-black text-slate-800 tracking-tighter">00</div>
+                <div class="text-[8px] md:text-[10px] uppercase tracking-widest text-slate-400 font-black mt-1">seg</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Barra de Progresso -->
+    <section class="max-w-2xl mx-auto px-4 md:px-6 mb-16 md:mb-20 fade-in">
+        <div class="bg-white p-6 md:p-8 rounded-[2rem] md:rounded-[3rem] shadow-xl border border-slate-50">
+            <div class="flex justify-between items-end mb-4 md:mb-5">
+                <div>
+                    <p class="text-[8px] md:text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">Estado da Missão</p>
+                    <h2 class="text-xl md:text-3xl font-black text-slate-800 tracking-tighter">Nosso Progresso</h2>
+                </div>
+                <span id="progress-percent" class="text-2xl md:text-4xl font-black text-rose-500 tabular-nums">0%</span>
+            </div>
+            <div class="h-3 md:h-4 bg-slate-50 rounded-full overflow-hidden border border-slate-100 shadow-inner">
+                <div id="progress-bar" class="h-full progress-gradient transition-all duration-1000 shadow-lg" style="width: 0%"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Painel ADM -->
+    <section id="admin-panel" class="hidden max-w-5xl mx-auto px-4 md:px-6 mb-20 fade-in">
+        <div class="bg-slate-900 text-white p-6 md:p-10 rounded-[2.5rem] md:rounded-[4rem] shadow-2xl border border-white/5">
+            <div class="flex items-center justify-between mb-8 md:mb-10 border-b border-white/10 pb-6">
+                <h2 class="text-rose-400 font-black uppercase tracking-[0.3em] text-[10px] md:text-sm flex items-center gap-3">
+                    <i data-lucide="settings" class="w-4 h-4 md:w-5 h-5"></i> Central do Consultor
+                </h2>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
+                <div class="space-y-4 md:space-y-5">
+                    <p class="text-[8px] md:text-[10px] text-white/40 uppercase font-black tracking-widest">Novo Item no Checklist</p>
+                    <select id="cat-select" class="w-full bg-white/5 border border-white/10 rounded-xl md:rounded-2xl p-3 md:p-4 text-white text-xs md:text-sm outline-none focus:border-rose-500 transition-colors cursor-pointer"></select>
+                    <div class="flex flex-col gap-3">
+                        <input type="text" id="new-item-input" placeholder="Título da tarefa..." class="w-full bg-white/5 border border-white/10 rounded-xl md:rounded-2xl p-3 md:p-4 text-white text-xs md:text-sm outline-none focus:border-rose-500 transition-colors">
+                        <textarea id="new-item-obs" rows="2" placeholder="Observações/Detalhes (opcional)..." class="w-full bg-white/5 border border-white/10 rounded-xl md:rounded-2xl p-3 md:p-4 text-white text-xs md:text-sm outline-none focus:border-rose-500 transition-colors resize-none"></textarea>
+                        <button id="add-item-btn" class="w-full bg-rose-500 hover:bg-rose-600 p-3 md:p-4 rounded-xl md:rounded-2xl transition-all text-white font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Guardar Tarefa
+                        </button>
+                    </div>
+                </div>
+                <div class="space-y-4 md:space-y-5">
+                    <p class="text-[8px] md:text-[10px] text-white/40 uppercase font-black tracking-widest">Novo Conselho</p>
+                    <div class="flex gap-2">
+                        <input type="text" id="new-tip-input" placeholder="Dica valiosa..." class="flex-1 bg-white/5 border border-white/10 rounded-xl md:rounded-2xl p-3 md:p-4 text-white text-xs md:text-sm outline-none focus:border-blue-500 transition-colors">
+                        <button id="add-tip-btn" class="bg-blue-500 hover:bg-blue-600 p-3 md:p-4 rounded-xl md:rounded-2xl transition-all text-white"><i data-lucide="send" class="w-5 h-5 md:w-6 h-6"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Checklist Grid -->
+    <main class="max-w-6xl mx-auto px-3 md:px-4 space-y-16 md:space-y-20">
+        <div id="categories-grid" class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-8"></div>
+
+        <!-- Dicas -->
+        <section class="bg-white p-6 md:p-14 border border-slate-100 shadow-2xl rounded-[2.5rem] md:rounded-[5rem] fade-in">
+            <div class="flex items-center gap-4 md:gap-6 mb-8 md:mb-12">
+                <div class="w-12 h-12 md:w-16 h-16 bg-amber-100 rounded-[1.2rem] md:rounded-[2rem] flex items-center justify-center text-amber-600 shadow-sm border border-amber-200">
+                    <i data-lucide="lightbulb" class="w-7 h-7 md:w-10 h-10"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl md:text-4xl font-black text-slate-800 tracking-tighter">Dicas do Consultor</h2>
+                    <p class="text-[8px] md:text-[10px] text-slate-400 uppercase font-black tracking-widest mt-1">Sabedoria de quem planeia sonhos</p>
+                </div>
+            </div>
+            <div id="tips-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8"></div>
+        </section>
+    </main>
+
+    <footer class="mt-24 text-center px-6 pb-12">
+        <div class="inline-flex items-center gap-2 md:gap-3 px-6 md:px-8 py-3 md:py-4 bg-white border border-slate-100 rounded-full text-[10px] md:text-xs text-slate-400 font-bold shadow-sm mb-6">
+            <span>Jordan & Areli</span>
+            <div class="w-1 h-1 bg-slate-300 rounded-full"></div>
+            <span>Punta Cana 2026</span>
+        </div>
+        <p class="text-[10px] text-slate-300 font-black uppercase tracking-[0.5em]">22 de Abril de 2026</p>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBs-F_gXy2-yRuc8IJKfWBk34ZNNGP011c",
+            authDomain: "site-lua-de-mel-e70db.firebaseapp.com",
+            projectId: "site-lua-de-mel-e70db",
+            storageBucket: "site-lua-de-mel-e70db.firebasestorage.app",
+            messagingSenderId: "67736162500",
+            appId: "1:67736162500:web:c824dc049f703230ca3991"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = "honeymoon-jordan-areli";
+
+        let categories = [], tips = [], isAdmin = false, currentUser = null;
+
+        const grid = document.getElementById('categories-grid'), tipsGrid = document.getElementById('tips-grid'), 
+              adminPanel = document.getElementById('admin-panel'), adminToggle = document.getElementById('admin-toggle'),
+              catSelect = document.getElementById('cat-select'), progressBar = document.getElementById('progress-bar'),
+              progressPercent = document.getElementById('progress-percent'), statusDot = document.getElementById('status-dot'),
+              statusText = document.getElementById('status-text'), errorBanner = document.getElementById('error-banner'),
+              detailsModal = document.getElementById('details-modal');
+
+        const iconMap = { Plane: 'plane', Hotel: 'hotel', FileText: 'file-text', Wallet: 'wallet', Briefcase: 'briefcase', Palmtree: 'palmtree' };
+
+        function showError(msg) {
+            console.error(msg);
+            document.getElementById('error-message').innerText = msg;
+            errorBanner.classList.remove('hidden');
+            setTimeout(() => errorBanner.classList.add('hidden'), 10000);
+        }
+
+        async function init() {
+            try {
+                await signInAnonymously(auth);
+                onAuthStateChanged(auth, user => {
+                    currentUser = user;
+                    if (user) {
+                        statusDot.className = "w-2 md:w-2.5 h-2 md:h-2.5 bg-emerald-500 rounded-full animate-pulse";
+                        statusText.innerText = "Sincronizado";
+                        statusText.className = "text-emerald-700 font-black uppercase tracking-widest text-[8px] md:text-[9px]";
+                        initListeners();
+                    }
+                });
+            } catch (err) { showError("Erro na autenticação."); }
+        }
+
+        function initListeners() {
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'categories'), (snapshot) => {
+                categories = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                if (categories.length === 0) seedInitialData();
+                renderCategories(); updateProgress(); updateAdminSelect();
+            }, (err) => showError("Erro Firestore."));
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'tips'), (snapshot) => {
+                tips = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderTips();
+            });
+        }
+
+        async function seedInitialData() {
+            const initial = [
+                { title: '✈️ Passagens', iconName: 'Plane', color: 'bg-blue-400', order: 1, items: [{ id: '1', label: 'Compra das passagens', completed: false, notes: 'Verificar franquia de bagagem na Latam.' }]},
+                { title: '🏨 Hospedagem', iconName: 'Hotel', color: 'bg-rose-400', order: 2, items: [{ id: '1', label: 'Reserva do hotel', completed: false }]},
+                { title: '📄 Documentos', iconName: 'FileText', color: 'bg-amber-400', order: 3, items: [{ id: '1', label: 'Passaporte válido', completed: false }]},
+                { title: '💰 Financeiro', iconName: 'Wallet', color: 'bg-emerald-400', order: 4, items: [{ id: '1', label: 'Dinheiro em espécie', completed: false }]},
+                { title: '🎒 Bagagem', iconName: 'Briefcase', color: 'bg-indigo-400', order: 5, items: [{ id: '1', label: 'Roupas leves', completed: false }]},
+                { title: '🌴 Passeios', iconName: 'Palmtree', color: 'bg-cyan-400', order: 6, items: [{ id: '1', label: 'Ilha Saona', completed: false }]},
+            ];
+            for (const cat of initial) await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'categories'), cat);
+        }
+
+        function renderCategories() {
+            grid.innerHTML = '';
+            categories.sort((a,b) => (a.order || 0) - (b.order || 0)).forEach(cat => {
+                const card = document.createElement('div');
+                card.className = "card-main rounded-[1.5rem] md:rounded-[3rem] shadow-sm border border-slate-100 overflow-hidden p-4 md:p-10 fade-in transition-all hover:shadow-xl hover:scale-[1.01]";
+                
+                let itemsHtml = (cat.items || []).map(item => {
+                    const hasNotes = item.notes && item.notes.trim() !== "";
+                    return `
+                    <div class="flex flex-col gap-1 p-2 md:p-4 rounded-xl md:rounded-[1.5rem] hover:bg-slate-50 transition-all group">
+                        <div class="flex items-center gap-2 md:gap-4">
+                            <i data-lucide="${item.completed ? 'check-circle-2' : 'circle'}" onclick="window.toggleItem('${cat.id}', '${item.id}')" class="w-4 h-4 md:w-6 h-6 shrink-0 cursor-pointer ${item.completed ? 'text-emerald-500' : 'text-slate-200'}"></i>
+                            <span class="text-[10px] md:text-sm font-bold flex-1 ${item.completed ? 'text-slate-300 line-through italic' : 'text-slate-700'}">${item.label}</span>
+                            ${isAdmin ? `<button onclick="window.deleteItem('${cat.id}', '${item.id}')" class="opacity-0 group-hover:opacity-100 text-rose-300 hover:text-rose-500 p-1"><i data-lucide="trash-2" class="w-3 h-3 md:w-4 h-4"></i></button>` : ''}
+                        </div>
+                        ${hasNotes ? `<button onclick="window.showDetails('${cat.id}', '${item.id}')" class="ml-6 md:ml-10 text-[8px] md:text-[9px] font-black uppercase tracking-widest text-blue-500 hover:text-blue-600 self-start">Ver detalhes</button>` : ''}
+                    </div>`;
+                }).join('');
+
+                card.innerHTML = `
+                    <div class="flex flex-col md:flex-row items-center md:items-center gap-2 md:gap-5 mb-4 md:mb-10">
+                        <div class="w-10 h-10 md:w-16 h-16 rounded-xl md:rounded-3xl ${cat.color} text-white flex items-center justify-center shadow-lg">
+                            <i data-lucide="${iconMap[cat.iconName] || 'plane'}" class="w-5 h-5 md:w-8 h-8"></i>
+                        </div>
+                        <h3 class="font-black text-[12px] md:text-2xl text-slate-800 tracking-tight text-center md:text-left">${cat.title}</h3>
+                    </div>
+                    <div class="space-y-0.5 md:space-y-1">${itemsHtml}</div>`;
+                grid.appendChild(card);
+            }); lucide.createIcons();
+        }
+
+        function renderTips() {
+            tipsGrid.innerHTML = '';
+            tips.forEach(tip => {
+                const div = document.createElement('div');
+                div.className = "bg-slate-50/50 p-6 md:p-8 rounded-[2rem] md:rounded-[2.5rem] border border-slate-100 relative group transition-all hover:shadow-md fade-in";
+                div.innerHTML = `<p class="text-slate-600 text-sm md:text-lg font-medium leading-relaxed italic pr-6">"${tip.text}"</p>`;
+                tipsGrid.appendChild(div);
+            }); lucide.createIcons();
+        }
+
+        // Funções do Modal
+        window.showDetails = (catId, itemId) => {
+            const cat = categories.find(c => c.id === catId);
+            const item = cat.items.find(i => i.id === itemId);
+            if (item && item.notes) {
+                document.getElementById('modal-task-title').innerText = item.label;
+                document.getElementById('modal-notes').innerText = item.notes;
+                detailsModal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            }
+        };
+
+        window.closeDetails = () => {
+            detailsModal.classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        };
+
+        function updateProgress() {
+            const all = categories.flatMap(c => c.items || []), done = all.filter(i => i.completed).length;
+            const percent = all.length > 0 ? Math.round((done / all.length) * 100) : 0;
+            progressBar.style.width = percent + '%'; progressPercent.innerText = percent + '%';
+        }
+
+        function updateAdminSelect() { catSelect.innerHTML = categories.map(c => `<option value="${c.id}">${c.title}</option>`).join(''); }
+
+        adminToggle.addEventListener('click', () => {
+            isAdmin = !isAdmin; adminPanel.classList.toggle('hidden');
+            adminToggle.classList.toggle('bg-rose-500'); adminToggle.classList.toggle('text-white');
+            adminToggle.innerHTML = `<i data-lucide="${isAdmin ? 'unlock' : 'lock'}" class="w-5 h-5"></i>`;
+            renderCategories(); renderTips();
+        });
+
+        window.toggleItem = async (catId, itemId) => {
+            if (!currentUser) return;
+            const cat = categories.find(c => c.id === catId);
+            const newItems = cat.items.map(i => i.id === itemId ? { ...i, completed: !i.completed } : i);
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'categories', catId), { items: newItems });
+        };
+
+        window.deleteItem = async (catId, itemId) => {
+            if (!currentUser) return;
+            const cat = categories.find(c => c.id === catId);
+            const newItems = cat.items.filter(i => i.id !== itemId);
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'categories', catId), { items: newItems });
+        };
+
+        document.getElementById('add-item-btn').addEventListener('click', async () => {
+            const title = document.getElementById('new-item-input').value;
+            const notes = document.getElementById('new-item-obs').value;
+            const catId = document.getElementById('cat-select').value;
+            
+            if (!title.trim() || !catId || !currentUser) return;
+            
+            const cat = categories.find(c => c.id === catId);
+            const newItem = { 
+                id: Date.now().toString(), 
+                label: title, 
+                completed: false,
+                notes: notes.trim()
+            };
+            
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'categories', catId), { 
+                items: [...cat.items, newItem] 
+            });
+            
+            document.getElementById('new-item-input').value = '';
+            document.getElementById('new-item-obs').value = '';
+        });
+
+        document.getElementById('add-tip-btn').addEventListener('click', async () => {
+            const input = document.getElementById('new-tip-input');
+            if (!input.value.trim() || !currentUser) return;
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'tips'), { text: input.value, createdAt: new Date().toISOString() });
+            input.value = '';
+        });
+
+        const TRIP_DATE = new Date('2026-04-22T00:00:00');
+        function updateCountdown() {
+            const now = new Date(), diff = TRIP_DATE - now;
+            if (diff > 0) {
+                document.getElementById('days').innerText = String(Math.floor(diff / (1000 * 60 * 60 * 24))).padStart(2, '0');
+                document.getElementById('hours').innerText = String(Math.floor((diff / (1000 * 60 * 60)) % 24)).padStart(2, '0');
+                document.getElementById('mins').innerText = String(Math.floor((diff / 1000 / 60) % 60)).padStart(2, '0');
+                document.getElementById('secs').innerText = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+            }
+        }
+        setInterval(updateCountdown, 1000); updateCountdown();
+        
+        init();
+        lucide.createIcons();
     </script>
 </body>
 </html>
